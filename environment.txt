@@ -1,0 +1,377 @@
+===== WORLD FOLIO ENVIRONMENT =====
+
+===== PROJECT PATH =====
+/Users/wackything/Documents/03 worldfolio/worldfolio
+
+===== NODE =====
+v24.21.0
+
+===== NPM =====
+11.19.0
+
+===== NPM SCRIPTS =====
+Lifecycle scripts included in worldfolio@1.0.0:
+  start
+    electron-vite preview
+  postinstall
+    install-electron && electron-builder install-app-deps
+available via `npm run`:
+  format
+    prettier --write .
+  lint
+    eslint --cache .
+  typecheck:node
+    tsc --noEmit -p tsconfig.node.json --composite false
+  typecheck:web
+    tsc --noEmit -p tsconfig.web.json --composite false
+  typecheck
+    npm run typecheck:node && npm run typecheck:web
+  dev
+    electron-vite dev
+  build
+    npm run typecheck && electron-vite build
+  build:unpack
+    npm run build && electron-builder --dir
+  build:win
+    npm run build && electron-builder --win
+  build:mac
+    electron-vite build && electron-builder --mac
+  build:linux
+    electron-vite build && electron-builder --linux
+
+===== INSTALLED DEPENDENCIES =====
+worldfolio@1.0.0 /Users/wackything/Documents/03 worldfolio/worldfolio
+├── @base-ui/react@1.9.0
+├── @blocknote/core@0.57.0
+├── @blocknote/mantine@0.57.0
+├── @blocknote/react@0.57.0
+├── @dnd-kit/core@6.3.1
+├── @dnd-kit/sortable@10.0.0
+├── @dnd-kit/utilities@3.2.2
+├── @electron-toolkit/eslint-config-prettier@3.0.1
+├── @electron-toolkit/eslint-config-ts@4.0.0
+├── @electron-toolkit/preload@3.0.2
+├── @electron-toolkit/tsconfig@2.0.0
+├── @electron-toolkit/utils@4.0.0
+├── @mantine/core@9.8.3
+├── @mantine/hooks@9.8.3
+├── @tailwindcss/vite@4.3.5
+├── @tiptap/core@3.35.1
+├── @tiptap/pm@3.35.1
+├── @types/fs-extra@11.0.4
+├── @types/js-yaml@4.0.9
+├── @types/leaflet@1.9.23
+├── @types/node@24.19.4
+├── @types/react-dom@19.3.0
+├── @types/react@19.3.3
+├── @vitejs/plugin-react@6.3.0
+├── autoprefixer@10.7.1
+├── chokidar@6.0.0
+├── class-variance-authority@0.7.1
+├── cn@0.5.2
+├── electron-builder@26.18.0
+├── electron-updater@6.8.11
+├── electron-vite@6.0.0
+├── electron@44.11.6
+├── eslint-plugin-react-hooks@7.1.1
+├── eslint-plugin-react-refresh@0.5.8
+├── eslint-plugin-react@7.37.5
+├── eslint@9.39.5
+├── fs-extra@11.4.1
+├── gray-matter@4.0.3
+├── js-yaml@5.5.0
+├── leaflet@1.9.4
+├── lucide-react@1.84.0
+├── minisearch@7.2.0
+├── postcss@8.5.34
+├── prettier@3.10.1
+├── react-dom@19.3.1
+├── react-leaflet@5.0.0
+├── react@19.3.1
+├── shadcn@4.23.1
+├── tailwindcss@4.3.5
+├── transliteration@2.7.0
+├── tw-animate-css@1.4.0
+├── typescript@5.9.3
+├── vite@8.4.0
+└── zustand@5.1.0
+
+
+===== TIMELINE AND MAP LIBRARIES =====
+worldfolio@1.0.0 /Users/wackything/Documents/03 worldfolio/worldfolio
+├── leaflet@1.9.4
+└─┬ react-leaflet@5.0.0
+  ├─┬ @react-leaflet/core@3.0.0
+  │ └── leaflet@1.9.4 deduped
+  └── leaflet@1.9.4 deduped
+
+
+===== LOCK FILES =====
+./package-lock.json
+
+===== MAP AND TIMELINE FILES =====
+src/main/mapsMigration.ts
+src/main/mapsNormalize.ts
+src/main/mapsRefs.ts
+src/main/mapsStorage.ts
+src/main/worldMaps.ts
+src/renderer/src/components/integrity/MapIntegritySection.tsx
+src/renderer/src/components/maps/AddOverlayDialog.tsx
+src/renderer/src/components/maps/BrokenMapCard.tsx
+src/renderer/src/components/maps/BrokenMapView.tsx
+src/renderer/src/components/maps/DrawPanel.tsx
+src/renderer/src/components/maps/EditShapes.tsx
+src/renderer/src/components/maps/GroupDialogs.tsx
+src/renderer/src/components/maps/GroupModals.tsx
+src/renderer/src/components/maps/GroupsPanel.tsx
+src/renderer/src/components/maps/LabelHandlesLayer.tsx
+src/renderer/src/components/maps/LabelInlineEditor.tsx
+src/renderer/src/components/maps/LayersPanel.tsx
+src/renderer/src/components/maps/MapAlignEditor.tsx
+src/renderer/src/components/maps/MapCanvas.tsx
+src/renderer/src/components/maps/MapContextMenu.tsx
+src/renderer/src/components/maps/MapDrawLayer.tsx
+src/renderer/src/components/maps/MapImagePicker.tsx
+src/renderer/src/components/maps/MapImageReplaceScreen.tsx
+src/renderer/src/components/maps/MapLabelView.tsx
+src/renderer/src/components/maps/MapLayerSlider.tsx
+src/renderer/src/components/maps/MapMiniMap.tsx
+src/renderer/src/components/maps/MapNodeEditor.tsx
+src/renderer/src/components/maps/MapObjectsLayer.tsx
+src/renderer/src/components/maps/MapOverlayLayers.tsx
+src/renderer/src/components/maps/MapPinFocus.tsx
+src/renderer/src/components/maps/MapPinsLayer.tsx
+src/renderer/src/components/maps/MapsScreen.tsx
+src/renderer/src/components/maps/MapTextLayer.tsx
+src/renderer/src/components/maps/MapToolbar.tsx
+src/renderer/src/components/maps/MapViewScreen.tsx
+src/renderer/src/components/maps/NewMapScreen.tsx
+src/renderer/src/components/maps/objectMenus.ts
+src/renderer/src/components/maps/ObjectMoveLayer.tsx
+src/renderer/src/components/maps/OverlayDialogs.tsx
+src/renderer/src/components/maps/OverlayModals.tsx
+src/renderer/src/components/maps/OverlayPlaceScreen.tsx
+src/renderer/src/components/maps/PinDialog.tsx
+src/renderer/src/components/maps/pinIcons.tsx
+src/renderer/src/components/maps/ShapeStyleDialog.tsx
+src/renderer/src/components/maps/ShapeStyleFields.tsx
+src/renderer/src/hooks/useMapPane.ts
+src/renderer/src/hooks/useWorldMaps.ts
+src/renderer/src/lib/mapAlign.ts
+src/renderer/src/lib/mapEdit.ts
+src/renderer/src/lib/mapGroups.ts
+src/renderer/src/lib/mapIntegrity.ts
+src/renderer/src/lib/mapMediaUsage.ts
+src/renderer/src/lib/mapNavigation.ts
+src/renderer/src/lib/mapOverlays.ts
+src/renderer/src/lib/mapSearch.ts
+src/renderer/src/lib/mapSnap.ts
+src/renderer/src/lib/refreshMaps.ts
+src/renderer/src/store/mapsStore.ts
+src/shared/worldMaps.ts
+
+===== SOURCE FILE STRUCTURE =====
+src/main/archiveLock.ts
+src/main/index.ts
+src/main/mapsMigration.ts
+src/main/mapsNormalize.ts
+src/main/mapsRefs.ts
+src/main/mapsStorage.ts
+src/main/mediaRewrite.ts
+src/main/starterTypes.ts
+src/main/worldArchive.ts
+src/main/worldAssetProtocol.ts
+src/main/worldFs.ts
+src/main/worldIndex.ts
+src/main/worldLinks.ts
+src/main/worldMaps.ts
+src/main/worldMedia.ts
+src/main/worldMediaRename.ts
+src/main/worldSelfWrites.ts
+src/main/worldTypes.ts
+src/main/worldWatcher.ts
+src/preload/index.d.ts
+src/preload/index.ts
+src/renderer/index.html
+src/renderer/src/App.tsx
+src/renderer/src/assets/main.css
+src/renderer/src/components/AppSidebar.tsx
+src/renderer/src/components/archive/ArchiveRow.tsx
+src/renderer/src/components/archive/ArchiveScreen.tsx
+src/renderer/src/components/ArticleEditor.tsx
+src/renderer/src/components/editor/ArticleBreadcrumbs.tsx
+src/renderer/src/components/editor/BacklinksPanel.tsx
+src/renderer/src/components/editor/EditorContextMenu.tsx
+src/renderer/src/components/editor/ExternalChangeBanner.tsx
+src/renderer/src/components/editor/InsertArticleLinkDialog.tsx
+src/renderer/src/components/editor/wikiLinkSuggest.ts
+src/renderer/src/components/editor/WikiLinkSuggestMenu.tsx
+src/renderer/src/components/ImageLightbox.tsx
+src/renderer/src/components/infobox/ImagePickerDialog.tsx
+src/renderer/src/components/infobox/InfoboxImage.tsx
+src/renderer/src/components/infobox/InfoboxProperties.tsx
+src/renderer/src/components/infobox/InfoboxTypeField.tsx
+src/renderer/src/components/infobox/LocationSection.tsx
+src/renderer/src/components/infobox/SchemaFields.tsx
+src/renderer/src/components/InfoboxPanel.tsx
+src/renderer/src/components/integrity/IntegrityGroupCard.tsx
+src/renderer/src/components/integrity/IntegrityScreen.tsx
+src/renderer/src/components/integrity/MapIntegritySection.tsx
+src/renderer/src/components/layout/ArticleTabs.tsx
+src/renderer/src/components/layout/SidebarSearchButton.tsx
+src/renderer/src/components/layout/SortableTab.tsx
+src/renderer/src/components/maps/AddOverlayDialog.tsx
+src/renderer/src/components/maps/BrokenMapCard.tsx
+src/renderer/src/components/maps/BrokenMapView.tsx
+src/renderer/src/components/maps/DrawPanel.tsx
+src/renderer/src/components/maps/EditShapes.tsx
+src/renderer/src/components/maps/GroupDialogs.tsx
+src/renderer/src/components/maps/GroupModals.tsx
+src/renderer/src/components/maps/GroupsPanel.tsx
+src/renderer/src/components/maps/LabelHandlesLayer.tsx
+src/renderer/src/components/maps/LabelInlineEditor.tsx
+src/renderer/src/components/maps/LayersPanel.tsx
+src/renderer/src/components/maps/MapAlignEditor.tsx
+src/renderer/src/components/maps/MapCanvas.tsx
+src/renderer/src/components/maps/MapContextMenu.tsx
+src/renderer/src/components/maps/MapDrawLayer.tsx
+src/renderer/src/components/maps/MapImagePicker.tsx
+src/renderer/src/components/maps/MapImageReplaceScreen.tsx
+src/renderer/src/components/maps/MapLabelView.tsx
+src/renderer/src/components/maps/MapLayerSlider.tsx
+src/renderer/src/components/maps/MapMiniMap.tsx
+src/renderer/src/components/maps/MapNodeEditor.tsx
+src/renderer/src/components/maps/MapObjectsLayer.tsx
+src/renderer/src/components/maps/MapOverlayLayers.tsx
+src/renderer/src/components/maps/MapPinFocus.tsx
+src/renderer/src/components/maps/MapPinsLayer.tsx
+src/renderer/src/components/maps/MapsScreen.tsx
+src/renderer/src/components/maps/MapTextLayer.tsx
+src/renderer/src/components/maps/MapToolbar.tsx
+src/renderer/src/components/maps/MapViewScreen.tsx
+src/renderer/src/components/maps/NewMapScreen.tsx
+src/renderer/src/components/maps/objectMenus.ts
+src/renderer/src/components/maps/ObjectMoveLayer.tsx
+src/renderer/src/components/maps/OverlayDialogs.tsx
+src/renderer/src/components/maps/OverlayModals.tsx
+src/renderer/src/components/maps/OverlayPlaceScreen.tsx
+src/renderer/src/components/maps/PinDialog.tsx
+src/renderer/src/components/maps/pinIcons.tsx
+src/renderer/src/components/maps/ShapeStyleDialog.tsx
+src/renderer/src/components/maps/ShapeStyleFields.tsx
+src/renderer/src/components/media/CopyablePath.tsx
+src/renderer/src/components/media/MediaCard.tsx
+src/renderer/src/components/media/MediaDetailPanel.tsx
+src/renderer/src/components/media/MediaRenameDialog.tsx
+src/renderer/src/components/media/MediaScreen.tsx
+src/renderer/src/components/NavigationButtons.tsx
+src/renderer/src/components/NewArticleDialog.tsx
+src/renderer/src/components/rename/RenameLinksDialog.tsx
+src/renderer/src/components/search/SearchPalette.tsx
+src/renderer/src/components/TreeItem.tsx
+src/renderer/src/components/types/AddPropertyBar.tsx
+src/renderer/src/components/types/NativeSelect.tsx
+src/renderer/src/components/types/NewTypeDialog.tsx
+src/renderer/src/components/types/PropertyReference.tsx
+src/renderer/src/components/types/PropertyRow.tsx
+src/renderer/src/components/types/TypeEditor.tsx
+src/renderer/src/components/types/TypeIcon.tsx
+src/renderer/src/components/types/typeIcons.ts
+src/renderer/src/components/types/TypesScreen.tsx
+src/renderer/src/components/ui/badge.tsx
+src/renderer/src/components/ui/button.tsx
+src/renderer/src/components/ui/context-menu.tsx
+src/renderer/src/components/ui/dialog.tsx
+src/renderer/src/components/ui/dropdown-menu.tsx
+src/renderer/src/components/ui/input.tsx
+src/renderer/src/components/ui/scroll-area.tsx
+src/renderer/src/components/ui/separator.tsx
+src/renderer/src/components/ui/sheet.tsx
+src/renderer/src/components/ui/sidebar.tsx
+src/renderer/src/components/ui/skeleton.tsx
+src/renderer/src/components/ui/textarea.tsx
+src/renderer/src/components/ui/tooltip.tsx
+src/renderer/src/components/UnsavedChangesGuard.tsx
+src/renderer/src/components/WikiLink.tsx
+src/renderer/src/components/WikiPreviewCard.tsx
+src/renderer/src/components/WikiPreviewLayer.tsx
+src/renderer/src/env.d.ts
+src/renderer/src/hooks/use-mobile.ts
+src/renderer/src/hooks/useArchive.ts
+src/renderer/src/hooks/useArticleDocument.ts
+src/renderer/src/hooks/useDrawing.ts
+src/renderer/src/hooks/useFileDrop.ts
+src/renderer/src/hooks/useGroupActions.ts
+src/renderer/src/hooks/useImageSize.ts
+src/renderer/src/hooks/useLinkGraph.ts
+src/renderer/src/hooks/useMapPane.ts
+src/renderer/src/hooks/useMediaLibrary.ts
+src/renderer/src/hooks/useMediaRename.ts
+src/renderer/src/hooks/useModifierKeys.ts
+src/renderer/src/hooks/useOverlayActions.ts
+src/renderer/src/hooks/useOverlayView.ts
+src/renderer/src/hooks/useTabsSync.ts
+src/renderer/src/hooks/useTypeDraft.ts
+src/renderer/src/hooks/useWorldIndex.ts
+src/renderer/src/hooks/useWorldMaps.ts
+src/renderer/src/hooks/useWorldSearch.ts
+src/renderer/src/hooks/useWorldTypes.ts
+src/renderer/src/hooks/useWorldWatcher.ts
+src/renderer/src/lib/articleCompare.ts
+src/renderer/src/lib/articleMarkdown.ts
+src/renderer/src/lib/articleProperties.ts
+src/renderer/src/lib/articleSummary.ts
+src/renderer/src/lib/errors.ts
+src/renderer/src/lib/identifiers.ts
+src/renderer/src/lib/imageValue.ts
+src/renderer/src/lib/integrity.ts
+src/renderer/src/lib/labelGeometry.ts
+src/renderer/src/lib/linkGraph.ts
+src/renderer/src/lib/linkParse.ts
+src/renderer/src/lib/linkSuggestions.ts
+src/renderer/src/lib/mapAlign.ts
+src/renderer/src/lib/mapEdit.ts
+src/renderer/src/lib/mapGroups.ts
+src/renderer/src/lib/mapIntegrity.ts
+src/renderer/src/lib/mapMediaUsage.ts
+src/renderer/src/lib/mapNavigation.ts
+src/renderer/src/lib/mapOverlays.ts
+src/renderer/src/lib/mapSearch.ts
+src/renderer/src/lib/mapSnap.ts
+src/renderer/src/lib/mediaFormat.ts
+src/renderer/src/lib/mediaRefs.ts
+src/renderer/src/lib/mediaRenamePlan.ts
+src/renderer/src/lib/mediaUsage.ts
+src/renderer/src/lib/newArticle.ts
+src/renderer/src/lib/paths.ts
+src/renderer/src/lib/pinLocations.ts
+src/renderer/src/lib/propertyKinds.ts
+src/renderer/src/lib/propertyRegistry.ts
+src/renderer/src/lib/refreshMaps.ts
+src/renderer/src/lib/renameApply.ts
+src/renderer/src/lib/renamePlan.ts
+src/renderer/src/lib/schemaFields.ts
+src/renderer/src/lib/shapeEdit.ts
+src/renderer/src/lib/tabsModel.ts
+src/renderer/src/lib/treeReveal.ts
+src/renderer/src/lib/typing.ts
+src/renderer/src/lib/utils.ts
+src/renderer/src/lib/wikiPaste.ts
+src/renderer/src/lib/wikiResolve.ts
+src/renderer/src/lib/worldSearch.ts
+src/renderer/src/main.tsx
+src/renderer/src/store/editorStore.ts
+src/renderer/src/store/historyStore.ts
+src/renderer/src/store/indexStore.ts
+src/renderer/src/store/linkGraphStore.ts
+src/renderer/src/store/linkSuggestStore.ts
+src/renderer/src/store/mapsStore.ts
+src/renderer/src/store/revealStore.ts
+src/renderer/src/store/searchStore.ts
+src/renderer/src/store/searchUiStore.ts
+src/renderer/src/store/tabsStore.ts
+src/renderer/src/store/typesStore.ts
+src/renderer/src/store/worldStore.ts
+src/shared/world.ts
+src/shared/worldMaps.ts
+src/shared/worldTypes.ts
