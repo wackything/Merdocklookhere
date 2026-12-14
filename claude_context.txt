@@ -1,4 +1,4 @@
-=== сформирован 2026-12-14T15:43:09.834Z ===
+=== сформирован 2026-12-14T16:03:23.043Z ===
 
 === проверки применённых правок (фаза 2) ===
 ✔ package.json: «"minisearch"» — 1 (ожидается не меньше 1)
@@ -10317,14 +10317,6 @@ import { midpoint } from '@/lib/shapeEdit'
 
 // Элементы редактора фигур: почти невидимая область для кликов, контур выделения, узлы и «+».
 
-export function toPositions(
-  points: [number, number][],
-  width: number,
-  height: number
-): LatLngExpression[] {
-  return points.map(([x, y]) => toLatLng({ x, y }, width, height))
-}
-
 const NODE_ICON = divIcon({
   className: '',
   iconSize: [14, 14],
@@ -13022,7 +13014,8 @@ import {
   removeNode,
   type DrawStyle
 } from '@/lib/shapeEdit'
-import { EditHandles, toPositions } from './EditShapes'
+import { EditHandles } from './EditShapes'
+import { toPositions } from '@/lib/mapGeometry'
 import type { MenuItem } from './MapContextMenu'
 import { ShapeView } from './MapOverlayLayers'
 
@@ -13180,7 +13173,8 @@ import type { LabelRef, ShapeRef } from '@/hooks/useDrawing'
 import { useMapPane } from '@/hooks/useMapPane'
 import { labelShape, outlineWorld, pxToLatLng } from '@/lib/labelGeometry'
 import type { CanvasOverlay } from '@/lib/mapOverlays'
-import { HitShape, toPositions } from './EditShapes'
+import { HitShape } from './EditShapes'
+import { toPositions } from '@/lib/mapGeometry'
 
 type Props = {
   overlays: CanvasOverlay[]
@@ -13290,12 +13284,16 @@ type PaneProps = { name: string; zIndex: number; opacity: number; children: Reac
 // заливка и подписи слоя гаснут вместе).
 function LayerPane({ name, zIndex, opacity, children }: PaneProps) {
   const map = useMap()
-  const [pane] = useState<HTMLElement>(() => map.getPane(name) ?? map.createPane(name))
+  const [paneName] = useState(() => {
+    if (!map.getPane(name)) map.createPane(name)
+    return name
+  })
 
   useLayoutEffect(() => {
+    const pane = map.getPane(paneName) ?? map.createPane(paneName)
     pane.style.zIndex = String(zIndex)
     pane.style.opacity = String(opacity)
-  }, [pane, zIndex, opacity])
+  }, [map, paneName, zIndex, opacity])
 
   return <>{children}</>
 }
@@ -14846,7 +14844,8 @@ import { labelShape, outlineWorld, pxToLatLng } from '@/lib/labelGeometry'
 import { toMapPosition } from '@/lib/mapEdit'
 import type { CanvasOverlay } from '@/lib/mapOverlays'
 import { translateShape } from '@/lib/shapeEdit'
-import { HitShape, toPositions } from './EditShapes'
+import { HitShape } from './EditShapes'
+import { toPositions } from '@/lib/mapGeometry'
 import MapLabelView from './MapLabelView'
 import { ShapeView } from './MapOverlayLayers'
 
@@ -20548,13 +20547,17 @@ import { useMap } from 'react-leaflet'
 /** Своя панель Leaflet с заданным порядком наложения. Создаётся один раз. */
 export function useMapPane(name: string, zIndex: number): string {
   const map = useMap()
-  const [pane] = useState<HTMLElement>(() => map.getPane(name) ?? map.createPane(name))
+  const [paneName] = useState(() => {
+    if (!map.getPane(name)) map.createPane(name)
+    return name
+  })
 
   useLayoutEffect(() => {
+    const pane = map.getPane(paneName) ?? map.createPane(paneName)
     pane.style.zIndex = String(zIndex)
-  }, [pane, zIndex])
+  }, [map, paneName, zIndex])
 
-  return name
+  return paneName
 }
 
 ==> src/renderer/src/hooks/useMediaLibrary.ts <==
@@ -23151,6 +23154,18 @@ export function movePin(map: WorldMap, pinId: string, position: PinPosition): Wo
     ...map,
     pins: map.pins.map((pin) => (pin.id === pinId ? { ...pin, x: position.x, y: position.y } : pin))
   }
+}
+
+==> src/renderer/src/lib/mapGeometry.ts <==
+import type { LatLngExpression } from 'leaflet'
+import { toLatLng } from '@/lib/mapEdit'
+
+export function toPositions(
+  points: [number, number][],
+  width: number,
+  height: number
+): LatLngExpression[] {
+  return points.map(([x, y]) => toLatLng({ x, y }, width, height))
 }
 
 ==> src/renderer/src/lib/mapGroups.ts <==
