@@ -1,0 +1,2174 @@
+
+
+========== scripts/phase4-checks.mjs ==========
+// Проверки применённых правок фазы 4 для шапки слепка (см. export-llm-context.mjs).
+import fs from 'node:fs'
+import path from 'node:path'
+
+const R = 'src/renderer/src'
+const M = `${R}/components/maps`
+
+export const PHASE_4_FILES = [
+  'src/shared/worldMaps.ts',
+  'src/shared/worldTimeline.ts',
+  'src/main/worldTimeline.ts',
+  'src/main/worldMaps.ts',
+  'src/main/mapsNormalize.ts',
+  'src/main/mapsStorage.ts',
+  'src/main/mapsMigration.ts',
+  'src/main/mapsRefs.ts',
+  `${R}/store/mapsStore.ts`,
+  `${R}/hooks/useWorldMaps.ts`,
+  `${R}/hooks/useWorldTimeline.ts`,
+  `${R}/hooks/useImageSize.ts`,
+  `${R}/hooks/useOverlayView.ts`,
+  `${R}/hooks/useOverlayActions.ts`,
+  `${R}/hooks/useGroupActions.ts`,
+  `${R}/hooks/useDrawing.ts`,
+  `${R}/hooks/useMapPane.ts`,
+  `${R}/hooks/useModifierKeys.ts`,
+  `${R}/lib/mapOverlays.ts`,
+  `${R}/lib/mapGroups.ts`,
+  `${R}/lib/mapAlign.ts`,
+  `${R}/lib/shapeEdit.ts`,
+  `${R}/lib/mapSnap.ts`,
+  `${R}/lib/typing.ts`,
+  `${R}/lib/labelGeometry.ts`,
+  `${R}/lib/pinLocations.ts`,
+  `${R}/lib/mapNavigation.ts`,
+  `${R}/lib/mapMediaUsage.ts`,
+  `${R}/lib/mapIntegrity.ts`,
+  `${R}/lib/mapSearch.ts`,
+  `${R}/lib/refreshMaps.ts`,
+  `${M}/MapsScreen.tsx`,
+  `${M}/NewMapScreen.tsx`,
+  `${M}/MapViewScreen.tsx`,
+  `${M}/MapCanvas.tsx`,
+  `${M}/MapToolbar.tsx`,
+  `${M}/MapOverlayLayers.tsx`,
+  `${M}/MapLabelView.tsx`,
+  `${M}/MapTextLayer.tsx`,
+  `${M}/MapDrawLayer.tsx`,
+  `${M}/MapObjectsLayer.tsx`,
+  `${M}/MapNodeEditor.tsx`,
+  `${M}/ObjectMoveLayer.tsx`,
+  `${M}/LabelHandlesLayer.tsx`,
+  `${M}/LabelInlineEditor.tsx`,
+  `${M}/EditShapes.tsx`,
+  `${M}/objectMenus.ts`,
+  `${M}/DrawPanel.tsx`,
+  `${M}/ShapeStyleFields.tsx`,
+  `${M}/ShapeStyleDialog.tsx`,
+  `${M}/LayersPanel.tsx`,
+  `${M}/GroupsPanel.tsx`,
+  `${M}/BrokenMapCard.tsx`,
+  `${R}/components/infobox/LocationSection.tsx`,
+  `${R}/components/integrity/MapIntegritySection.tsx`,
+  `${R}/store/timelineStore.ts`,
+  `${R}/hooks/useWorldTimeline.ts`,
+  `${R}/components/infobox/TimelineSection.tsx`,
+  `${R}/lib/timelineDates.ts`,
+  'src/renderer/src/components/timeline/TimelineScreen.tsx',
+  'src/renderer/src/components/timeline/TimelineLineManager.tsx',
+  `${R}/store/timelineViewportStore.ts`
+]
+
+// [файл, фрагмент, сколько раз должен встречаться как минимум]
+export const PHASE_4_CHECKS = [
+  [`${R}/App.tsx`, 'MapsScreen', 2],
+  [`${R}/App.tsx`, 'useWorldTimeline()', 1],
+  [`${R}/store/timelineStore.ts`, 'useTimelineStore', 1],
+  [`${R}/components/AppSidebar.tsx`, "view: 'maps'", 1],
+  ['src/main/index.ts', 'registerWorldMapsHandlers()', 1],
+  ['src/preload/index.ts', 'replaceMapImage', 1],
+  ['src/preload/index.ts', 'rewritePinLinks', 1],
+  ['src/main/worldWatcher.ts', 'MAPS_DIR', 2],
+  ['src/main/worldWatcher.ts', 'TIMELINE_FILE', 1],
+  ['src/main/worldTimeline.ts', 'createTimelineLine', 1],
+  ['src/main/worldTimeline.ts', 'writeFileAtomic', 1],
+  ['src/shared/worldTimeline.ts', 'export interface TimelineLine', 1],
+  ['src/shared/world.ts', 'getTimeline:', 1],
+  ['src/main/index.ts', 'registerWorldTimelineHandlers()', 1],
+  ['src/preload/index.ts', 'worldTimeline:get', 1],
+  ['src/preload/index.ts', 'createTimelineLine: (worldPath, name)', 1],
+  ['src/shared/worldTypes.ts', "'timeline'", 1],
+  ['src/main/worldTypes.ts', 'SYSTEM_TIMELINE_PROPERTY', 1],
+  ['src/main/worldTypes.ts', "key.startsWith('date_')", 1],
+  ['src/main/worldTypes.ts', 'stripSystemTimelineProperty(rawType)', 1],
+  [`${R}/lib/propertyKinds.ts`, "timeline: 'Хронология'", 1],
+  [`${R}/lib/propertyRegistry.ts`, 'if (property.system) continue', 1],
+  [`${R}/components/types/PropertyRow.tsx`, 'if (property.system)', 1],
+  [`${R}/components/types/AddPropertyBar.tsx`, "generatedKey.startsWith('date_')", 1],
+  [`${R}/lib/labelGeometry.ts`, 'baselineGuide', 1],
+  [`${M}/MapLabelView.tsx`, 'baselineGuide', 2],
+  [`${M}/MapCanvas.tsx`, 'MapObjectsLayer', 2],
+  [`${M}/MapCanvas.tsx`, 'ObjectMoveLayer', 2],
+  [`${M}/MapViewScreen.tsx`, 'ShapeStyleDialog', 2],
+  [`${M}/MapViewScreen.tsx`, 'saveOverlays', 2],
+  [`${R}/hooks/useDrawing.ts`, 'startEdit', 2],
+  [`${M}/MapToolbar.tsx`, 'offsetParent', 1],
+  [`${R}/hooks/useWorldTimeline.ts`, 'TIMELINE_FILE_PATTERN', 1],
+  [`${R}/store/timelineStore.ts`, 'useTimelineStore', 1],
+  [`${R}/components/InfoboxPanel.tsx`, 'TimelineSection', 1],
+  [`${R}/components/infobox/TimelineSection.tsx`, 'TIMELINE_DATE_MODES', 1],
+  [`${R}/lib/articleProperties.ts`, 'inspectTimelineDates', 1],
+  [`${R}/lib/timelineDates.ts`, 'parseTimelinePeriod', 1],
+  [`${R}/components/infobox/InfoboxProperties.tsx`, "trimmedKey.startsWith('date_')", 1],
+  ['src/renderer/src/App.tsx', "view === 'timeline'", 1],
+  ['src/renderer/src/components/AppSidebar.tsx', "view: 'timeline' as const", 1],
+  ['src/renderer/src/store/worldStore.ts', "| 'timeline'", 1],
+  ['src/renderer/src/components/timeline/TimelineScreen.tsx', 'buildTimelineGroups', 1],
+  ['src/renderer/src/components/timeline/TimelineScreen.tsx', 'worldfolio:preview-wikilink', 1],
+  [
+    'src/renderer/src/components/timeline/TimelineScreen.tsx',
+    'const visibleSpan = range.span / zoom',
+    1
+  ],
+  ['src/main/worldTimeline.ts', 'renameTimelineLine', 1],
+  ['src/main/worldTimeline.ts', 'deleteTimelineLine', 1],
+  ['src/main/worldFs.ts', 'countTimelineLineUsage', 1],
+  ['src/shared/world.ts', 'renameTimelineLine:', 1],
+  ['src/shared/world.ts', 'deleteTimelineLine:', 1],
+  ['src/preload/index.ts', 'renameTimelineLine: (worldPath, lineId, name)', 1],
+  ['src/preload/index.ts', 'deleteTimelineLine: (worldPath, lineId)', 1],
+  [
+    'src/renderer/src/components/timeline/TimelineLineManager.tsx',
+    'createTimelineLine(worldPath, name)',
+    1
+  ],
+  ['src/renderer/src/components/timeline/TimelineScreen.tsx', 'startDragPan', 1],
+  ['src/renderer/src/components/timeline/TimelineScreen.tsx', 'scrollContainerRef', 1],
+  ['src/renderer/src/store/timelineViewportStore.ts', 'export const useTimelineViewportStore', 1]
+]
+
+function readText(root, relative) {
+  try {
+    return fs.readFileSync(path.join(root, relative), 'utf8')
+  } catch {
+    return null
+  }
+}
+
+export function runPhase4Checks(root, header, failures) {
+  header.push('', '=== проверки применённых правок (фаза 4) ===')
+  for (const [file, needle, minimum] of PHASE_4_CHECKS) {
+    const text = readText(root, file)
+    const count = text === null ? 0 : text.split(needle).length - 1
+    const ok = count >= minimum
+    if (!ok) failures.push(`${file}: «${needle}»`)
+    header.push(
+      `${ok ? '✔' : '✗'} ${file}: «${needle}» — ${count} (ожидается не меньше ${minimum})`
+    )
+  }
+
+  header.push('', '=== файлы фазы 4 ===')
+  for (const file of PHASE_4_FILES) {
+    const exists = readText(root, file) !== null
+    if (!exists) failures.push(`${file}: файла нет`)
+    header.push(`${exists ? 'есть' : 'НЕТ'} ${file}`)
+  }
+}
+
+
+========== src/renderer/src/assets/main.css ==========
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #171717;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #a3a3a3;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+  --destructive: #dc2626;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #171717;
+  --sidebar-border: #e5e5e5;
+  --sidebar-accent: #f5f5f5;
+  --sidebar-accent-foreground: #171717;
+  --radius: 0.625rem;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #171717;
+  --foreground: #ededed;
+  --card: #202020;
+  --popover: #202020;
+  --popover-foreground: #ededed;
+  --border: #383838;
+  --input: #383838;
+  --ring: #737373;
+  --muted: #292929;
+  --muted-foreground: #a3a3a3;
+  --primary: #ededed;
+  --primary-foreground: #171717;
+  --secondary: #303030;
+  --secondary-foreground: #ededed;
+  --accent: #383838;
+  --accent-foreground: #ededed;
+  --destructive: #ef4444;
+  --sidebar: #1c1c1c;
+  --sidebar-foreground: #ededed;
+  --sidebar-border: #383838;
+  --sidebar-accent: #303030;
+  --sidebar-accent-foreground: #ededed;
+}
+
+.theme-parchment {
+  color-scheme: light;
+  --background: #f8f4e8;
+  --foreground: #2c241b;
+  --card: #fbf8ef;
+  --popover: #fbf8ef;
+  --popover-foreground: #2c241b;
+  --border: #d9cfb8;
+  --input: #d9cfb8;
+  --ring: #8a7355;
+  --muted: #eee7d6;
+  --muted-foreground: #796c57;
+  --primary: #59442e;
+  --primary-foreground: #fffaf0;
+  --secondary: #eae1cf;
+  --secondary-foreground: #3d3021;
+  --accent: #e8ddc6;
+  --accent-foreground: #3d3021;
+  --destructive: #a3332b;
+  --sidebar: #f1ebdc;
+  --sidebar-foreground: #2c241b;
+  --sidebar-border: #d9cfb8;
+  --sidebar-accent: #e8ddc6;
+  --sidebar-accent-foreground: #3d3021;
+}
+
+/* Подсветка строки дерева, на которую указала хлебная крошка: два мягких импульса. */
+@keyframes tree-flash {
+  0%,
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  22%,
+  62% {
+    background-color: color-mix(in oklab, var(--primary) 22%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+  42% {
+    background-color: color-mix(in oklab, var(--primary) 8%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 20%, transparent);
+  }
+}
+
+.tree-flash {
+  animation: tree-flash 1.5s ease-in-out 1 both;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --radius-md: var(--radius);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-lg: calc(var(--radius) + 2px);
+}
+
+
+========== src/renderer/src/components/infobox/TimelineSection.tsx ==========
+import { useState } from 'react'
+import { AlertTriangle } from 'lucide-react'
+import NativeSelect from '@/components/types/NativeSelect'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { errorText } from '@/lib/errors'
+import { inspectTimelineDates, TIMELINE_DATE_KEYS, TIMELINE_DATE_MODES } from '@/lib/timelineDates'
+import { useTimelineStore } from '@/store/timelineStore'
+
+type Props = {
+  data: Record<string, unknown>
+  deletedKeys: Set<string>
+  valueDrafts: Record<string, string>
+  readOnly: boolean
+  worldPath: string
+  onUpdateValue: (key: string, value: string) => void
+  onRemoveKey: (key: string) => void
+}
+
+export default function TimelineSection({
+  data,
+  deletedKeys,
+  valueDrafts,
+  readOnly,
+  worldPath,
+  onUpdateValue,
+  onRemoveKey
+}: Props) {
+  const lines = useTimelineStore((state) => state.lines)
+  const problems = useTimelineStore((state) => state.problems)
+  const loadError = useTimelineStore((state) => state.loadError)
+  const loaded = useTimelineStore((state) => state.loaded)
+
+  const [showCreate, setShowCreate] = useState(false)
+  const [lineName, setLineName] = useState('')
+  const [creatingLine, setCreatingLine] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
+
+  const valueFor = (key: string): string => {
+    if (deletedKeys.has(key)) return ''
+
+    const value = data[key]
+    const draft = valueDrafts[key]
+
+    if ((value === null || value === undefined) && (draft === undefined || draft === 'null')) {
+      return ''
+    }
+
+    return draft ?? String(value)
+  }
+
+  const lineId = valueFor('timeline')
+  const selectedLine = lines.find((line) => line.id === lineId)
+
+  const dateValues = Object.fromEntries(TIMELINE_DATE_KEYS.map((key) => [key, valueFor(key)]))
+
+  const hasDates = TIMELINE_DATE_KEYS.some((key) => dateValues[key].trim() !== '')
+  const validation = inspectTimelineDates(dateValues)
+
+  if (readOnly && !lineId && !hasDates) return null
+
+  const createLine = async (): Promise<void> => {
+    const name = lineName.trim()
+    if (!name || creatingLine) return
+
+    setCreatingLine(true)
+    setCreateError(null)
+
+    try {
+      const result = await window.worldApi.createTimelineLine(worldPath, name)
+      useTimelineStore.getState().setState(result.state)
+      onUpdateValue('timeline', result.lineId)
+      setLineName('')
+      setShowCreate(false)
+    } catch (reason) {
+      setCreateError(errorText(reason, 'Не удалось создать линию'))
+    } finally {
+      setCreatingLine(false)
+    }
+  }
+
+  const keepOnlyMode = (modeId: string): void => {
+    for (const mode of TIMELINE_DATE_MODES) {
+      if (mode.id === modeId) continue
+
+      for (const key of mode.keys) {
+        if (valueFor(key).trim() !== '') onRemoveKey(key)
+      }
+    }
+  }
+
+  return (
+    <section className="space-y-3 border-t pt-4">
+      <h3 className="text-sm font-semibold">Хронология</h3>
+
+      <div className="space-y-1.5">
+        <p className="text-xs font-medium text-muted-foreground">Линия истории</p>
+
+        {readOnly ? (
+          <p className="text-sm break-words">
+            {selectedLine?.name ??
+              (lineId ? `Неизвестная линия (${lineId})` : 'Не включено в хронологию')}
+          </p>
+        ) : (
+          <div className="flex min-w-0 gap-2">
+            <NativeSelect
+              className="min-w-0 flex-1"
+              aria-label="Линия истории"
+              value={lineId}
+              disabled={!loaded}
+              onChange={(event) => {
+                const next = event.target.value
+                if (next) onUpdateValue('timeline', next)
+                else if (lineId) onRemoveKey('timeline')
+              }}
+            >
+              <option value="">Не включено</option>
+              {lineId && !selectedLine && (
+                <option value={lineId}>Неизвестная линия ({lineId})</option>
+              )}
+              {lines.map((line) => (
+                <option key={line.id} value={line.id}>
+                  {line.name}
+                </option>
+              ))}
+            </NativeSelect>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setShowCreate((current) => !current)
+                setCreateError(null)
+              }}
+            >
+              Новая линия…
+            </Button>
+          </div>
+        )}
+
+        {!loaded && <p className="text-xs text-muted-foreground">Загрузка линий…</p>}
+        {loadError && <p className="text-xs text-destructive">{loadError}</p>}
+        {problems.length > 0 && <p className="text-xs text-destructive">{problems.join(' · ')}</p>}
+
+        {showCreate && !readOnly && (
+          <div className="space-y-2 rounded-md border p-2">
+            <Input
+              value={lineName}
+              maxLength={80}
+              placeholder="Название новой линии"
+              aria-label="Название новой линии"
+              onChange={(event) => setLineName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void createLine()
+                }
+              }}
+            />
+
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                disabled={!lineName.trim() || creatingLine}
+                onClick={() => void createLine()}
+              >
+                {creatingLine ? 'Создание…' : 'Создать'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={creatingLine}
+                onClick={() => {
+                  setShowCreate(false)
+                  setLineName('')
+                  setCreateError(null)
+                }}
+              >
+                Отмена
+              </Button>
+            </div>
+
+            {createError && <p className="text-xs text-destructive">{createError}</p>}
+          </div>
+        )}
+      </div>
+
+      {validation.activeModes.length > 1 && (
+        <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <p className="text-xs">
+              Заполнено несколько режимов дат. Для одной статьи можно использовать только один.
+            </p>
+          </div>
+
+          {!readOnly && (
+            <div className="space-y-2">
+              {validation.activeModes.map((mode) => (
+                <div key={mode.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium">{mode.label}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => keepOnlyMode(mode.id)}
+                  >
+                    Оставить только этот режим
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {TIMELINE_DATE_MODES.map((mode) => (
+          <div key={mode.id} className="space-y-2 rounded-md border p-3">
+            <h4 className="text-xs font-semibold">{mode.label}</h4>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {mode.fields.map((field) => {
+                const value = valueFor(field.key)
+                const error = validation.errors[field.key]
+
+                return (
+                  <div key={field.key} className="min-w-0 space-y-1">
+                    <label className="text-xs text-muted-foreground">{field.label}</label>
+
+                    {readOnly ? (
+                      <p className="text-sm">{value || 'Не задано'}</p>
+                    ) : (
+                      <Input
+                        type={field.input === 'year' ? 'number' : 'text'}
+                        step={field.input === 'year' ? 1 : undefined}
+                        value={value}
+                        placeholder={
+                          field.input === 'year' ? 'Год, например −120' : 'Например, -500 - 200'
+                        }
+                        aria-label={field.label}
+                        onChange={(event) => onUpdateValue(field.key, event.target.value)}
+                        className="h-8 text-sm"
+                      />
+                    )}
+
+                    {error && <p className="text-xs text-destructive">{error}</p>}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+
+========== src/renderer/src/components/timeline/TimelineLineManager.tsx ==========
+import { useMemo, useState } from 'react'
+import { Check, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { errorText } from '@/lib/errors'
+import { useIndexStore } from '@/store/indexStore'
+import { useTimelineStore } from '@/store/timelineStore'
+import type { TimelineLine } from '@shared/worldTimeline'
+
+export default function TimelineLineManager({ worldPath }: { worldPath: string }) {
+  const articles = useIndexStore((state) => state.articles)
+  const indexStatus = useIndexStore((state) => state.status)
+  const lines = useTimelineStore((state) => state.lines)
+  const loaded = useTimelineStore((state) => state.loaded)
+  const loadError = useTimelineStore((state) => state.loadError)
+  const problems = useTimelineStore((state) => state.problems)
+
+  const [open, setOpen] = useState(false)
+  const [editingLineId, setEditingLineId] = useState<string | null>(null)
+  const [nameDraft, setNameDraft] = useState('')
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [busyLineId, setBusyLineId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [newLineName, setNewLineName] = useState('')
+  const [creatingLine, setCreatingLine] = useState(false)
+
+  const usage = useMemo(() => {
+    const counts = new Map<string, number>()
+
+    for (const article of articles.values()) {
+      if (article.error) continue
+
+      const value = article.data.timeline
+      if (typeof value !== 'string' || !value.trim()) continue
+
+      const id = value.trim()
+      counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+
+    return counts
+  }, [articles])
+
+  const unreadableCount = useMemo(
+    () => [...articles.values()].filter((article) => Boolean(article.error)).length,
+    [articles]
+  )
+
+  const canModify = loaded && !loadError && problems.length === 0
+  const canDelete = canModify && indexStatus === 'ready' && unreadableCount === 0
+
+  const createLine = async (): Promise<void> => {
+    const name = newLineName.trim()
+    if (!name || !canModify || creatingLine || busyLineId) return
+
+    setCreatingLine(true)
+    setActionError(null)
+
+    try {
+      const result = await window.worldApi.createTimelineLine(worldPath, name)
+      useTimelineStore.getState().setState(result.state)
+      setNewLineName('')
+    } catch (reason) {
+      setActionError(errorText(reason, 'Не удалось создать линию'))
+    } finally {
+      setCreatingLine(false)
+    }
+  }
+
+  const startRename = (line: TimelineLine): void => {
+    setEditingLineId(line.id)
+    setNameDraft(line.name)
+    setConfirmDeleteId(null)
+    setActionError(null)
+  }
+
+  const cancelRename = (): void => {
+    setEditingLineId(null)
+    setNameDraft('')
+  }
+
+  const saveRename = async (line: TimelineLine): Promise<void> => {
+    const name = nameDraft.trim()
+    if (!name || !canModify || busyLineId || creatingLine) return
+
+    setBusyLineId(line.id)
+    setActionError(null)
+
+    try {
+      const state = await window.worldApi.renameTimelineLine(worldPath, line.id, name)
+      useTimelineStore.getState().setState(state)
+      cancelRename()
+    } catch (reason) {
+      setActionError(errorText(reason, 'Не удалось переименовать линию'))
+    } finally {
+      setBusyLineId(null)
+    }
+  }
+
+  const removeLine = async (line: TimelineLine): Promise<void> => {
+    if (!canDelete || busyLineId || creatingLine || (usage.get(line.id) ?? 0) > 0) return
+
+    setBusyLineId(line.id)
+    setActionError(null)
+
+    try {
+      const state = await window.worldApi.deleteTimelineLine(worldPath, line.id)
+      useTimelineStore.getState().setState(state)
+      setConfirmDeleteId(null)
+    } catch (reason) {
+      setActionError(errorText(reason, 'Не удалось удалить линию'))
+    } finally {
+      setBusyLineId(null)
+    }
+  }
+
+  return (
+    <div className="relative">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((value) => !value)
+          setActionError(null)
+          setConfirmDeleteId(null)
+        }}
+      >
+        <Settings2 />
+        Управлять линиями
+      </Button>
+
+      {open && (
+        <section className="absolute right-0 top-full z-30 mt-2 flex max-h-[70vh] w-[min(520px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-xl border bg-card p-4 shadow-xl">
+          <header className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">Линии истории</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Переименование сохраняет ID и связи со статьями.
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-label="Закрыть управление линиями"
+              onClick={() => setOpen(false)}
+            >
+              <X />
+            </Button>
+          </header>
+
+          {loadError && <p className="text-xs text-destructive">{loadError}</p>}
+
+          {!loaded && <p className="text-xs text-muted-foreground">Линии истории загружаются…</p>}
+
+          {problems.length > 0 && (
+            <div className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+              <p className="font-medium">В файле линий есть ошибки.</p>
+              <p className="mt-1">
+                Исправьте .worldfolio/timeline.json вручную перед изменением линий.
+              </p>
+              {problems.map((problem) => (
+                <p key={problem}>{problem}</p>
+              ))}
+            </div>
+          )}
+
+          <form
+            className="flex flex-col gap-2 rounded-lg border bg-muted/20 p-3 sm:flex-row"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void createLine()
+            }}
+          >
+            <Input
+              value={newLineName}
+              maxLength={80}
+              placeholder="Название новой линии"
+              aria-label="Название новой линии"
+              disabled={!canModify || creatingLine}
+              onChange={(event) => setNewLineName(event.target.value)}
+            />
+            <Button
+              type="submit"
+              size="sm"
+              className="shrink-0"
+              disabled={!newLineName.trim() || !canModify || creatingLine || busyLineId !== null}
+            >
+              <Plus />
+              {creatingLine ? 'Создание…' : 'Создать линию'}
+            </Button>
+          </form>
+
+          {unreadableCount > 0 && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              Статей с ошибками чтения: {unreadableCount}. Перед удалением линия дополнительно
+              проверяется по всем Markdown-файлам; при неполной проверке удаление будет запрещено.
+            </p>
+          )}
+
+          {loaded && !loadError && lines.length === 0 && (
+            <p className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
+              Линий пока нет. Создай первую здесь или в инфобоксе статьи.
+            </p>
+          )}
+
+          <div className="space-y-2">
+            {lines.map((line) => {
+              const count = usage.get(line.id) ?? 0
+              const isEditing = editingLineId === line.id
+              const isConfirming = confirmDeleteId === line.id
+              const busy = busyLineId === line.id
+
+              return (
+                <div
+                  key={line.id}
+                  className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    {isEditing ? (
+                      <Input
+                        autoFocus
+                        value={nameDraft}
+                        maxLength={80}
+                        disabled={busyLineId !== null}
+                        aria-label="Новое название линии"
+                        onChange={(event) => setNameDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault()
+                            void saveRename(line)
+                          }
+                          if (event.key === 'Escape') cancelRename()
+                        }}
+                      />
+                    ) : (
+                      <p className="break-words text-sm font-semibold">{line.name}</p>
+                    )}
+                    <p className="text-[11px] text-muted-foreground">Статей на линии: {count}</p>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-1">
+                    {isEditing ? (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={!nameDraft.trim() || busyLineId !== null || !canModify}
+                          onClick={() => void saveRename(line)}
+                        >
+                          <Check />
+                          Сохранить
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={busyLineId !== null}
+                          onClick={cancelRename}
+                        >
+                          Отмена
+                        </Button>
+                      </>
+                    ) : isConfirming ? (
+                      <>
+                        <span className="mr-1 text-xs text-muted-foreground">Удалить линию?</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="text-destructive hover:text-destructive"
+                          disabled={busyLineId !== null || !canModify}
+                          onClick={() => void removeLine(line)}
+                        >
+                          {busy ? 'Удаление…' : 'Удалить'}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={busyLineId !== null}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Отмена
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={!canModify || busyLineId !== null}
+                          onClick={() => startRename(line)}
+                        >
+                          <Pencil />
+                          Переименовать
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="text-muted-foreground hover:text-destructive"
+                          disabled={!canDelete || busyLineId !== null || count > 0}
+                          title={
+                            count > 0
+                              ? 'Сначала убери привязки статей к этой линии'
+                              : 'Удалить пустую линию'
+                          }
+                          onClick={() => {
+                            setConfirmDeleteId(line.id)
+                            setEditingLineId(null)
+                            setActionError(null)
+                          }}
+                        >
+                          <Trash2 />
+                          Удалить
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {actionError && (
+            <p className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+              {actionError}
+            </p>
+          )}
+
+          <p className="text-[11px] text-muted-foreground">
+            Удалять можно только пустые линии. Если статья всё ещё ссылается на линию, приложение
+            откажет в удалении даже при обходе этой панели.
+          </p>
+        </section>
+      )}
+    </div>
+  )
+}
+
+
+========== src/renderer/src/components/timeline/TimelineScreen.tsx ==========
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode
+} from 'react'
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Minus,
+  Plus,
+  RotateCcw
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import TimelineLineManager from './TimelineLineManager'
+import type { IndexedArticle } from '@shared/world'
+import type { TimelineLine } from '@shared/worldTimeline'
+import { inspectTimelineDates, parseTimelinePeriod, parseTimelineYear } from '@/lib/timelineDates'
+import { fileTitle, relativePath } from '@/lib/paths'
+import { useIndexStore } from '@/store/indexStore'
+import { useTimelineStore } from '@/store/timelineStore'
+import { DEFAULT_TIMELINE_VIEWPORT, useTimelineViewportStore } from '@/store/timelineViewportStore'
+import { useWorldStore } from '@/store/worldStore'
+
+type TimelineEntry = {
+  path: string
+  title: string
+  start: number | null
+  end: number | null
+  dateLabel: string
+  warning: string | null
+}
+
+type TimelineGroup = {
+  id: string
+  name: string
+  unknownLine: boolean
+  dated: TimelineEntry[]
+  undated: TimelineEntry[]
+}
+
+type TimelineModel = {
+  groups: TimelineGroup[]
+  assignedCount: number
+  brokenCount: number
+}
+
+type ChartRange = {
+  min: number
+  max: number
+  span: number
+}
+
+type PositionedEntry = {
+  entry: TimelineEntry
+  lane: number
+}
+
+type LaneSlot = {
+  end: number
+  lane: number
+}
+
+const GRID_COLUMNS = '220px minmax(0, 1fr)'
+const BASE_TRACK_WIDTH = 1080
+const LANE_HEIGHT = 52
+const POINT_LABEL_WIDTH = 210
+const POINT_LABEL_GAP = 12
+const POINT_EDGE_ALIGNMENT = 14
+const POINT_LANE_RESERVATION = (POINT_LABEL_WIDTH + POINT_LABEL_GAP) / BASE_TRACK_WIDTH
+
+function formatYear(year: number): string {
+  return year === 0 ? '0 · T₀' : String(year)
+}
+
+function formatRange(start: number, end: number): string {
+  if (start === end) return formatYear(start)
+  return `${formatYear(start)} — ${formatYear(end)}`
+}
+
+function readEntryDate(data: Record<string, unknown>): {
+  start: number | null
+  end: number | null
+  label: string
+  warning: string | null
+} {
+  const validation = inspectTimelineDates(data)
+
+  if (validation.activeModes.length > 1) {
+    return {
+      start: null,
+      end: null,
+      label: 'Без даты',
+      warning: 'Заполнено несколько режимов дат'
+    }
+  }
+
+  const firstError = Object.values(validation.errors)[0]
+  if (firstError) {
+    return {
+      start: null,
+      end: null,
+      label: 'Без даты',
+      warning: firstError
+    }
+  }
+
+  const mode = validation.activeModes[0]
+  if (!mode) {
+    return {
+      start: null,
+      end: null,
+      label: 'Без даты',
+      warning: 'Дата не указана'
+    }
+  }
+
+  if (mode.id === 'period') {
+    const period = parseTimelinePeriod(data.date_period)
+
+    if (!period) {
+      return {
+        start: null,
+        end: null,
+        label: 'Без даты',
+        warning: 'Некорректный период'
+      }
+    }
+
+    return {
+      start: period.start,
+      end: period.end,
+      label: formatRange(period.start, period.end),
+      warning: null
+    }
+  }
+
+  if (mode.id === 'interval' || mode.id === 'life') {
+    const firstKey = mode.id === 'interval' ? 'date_start' : 'date_birth'
+    const secondKey = mode.id === 'interval' ? 'date_end' : 'date_death'
+    const first = parseTimelineYear(data[firstKey])
+    const second = parseTimelineYear(data[secondKey])
+    const start = first ?? second
+    const end = second ?? first
+
+    if (start === null || end === null) {
+      return {
+        start: null,
+        end: null,
+        label: 'Без даты',
+        warning: 'Не удалось определить год'
+      }
+    }
+
+    return {
+      start,
+      end,
+      label: formatRange(start, end),
+      warning: null
+    }
+  }
+
+  return {
+    start: null,
+    end: null,
+    label: 'Без даты',
+    warning: 'Неизвестный режим дат'
+  }
+}
+
+function buildTimelineGroups(
+  articles: ReadonlyMap<string, IndexedArticle>,
+  lines: TimelineLine[]
+): TimelineModel {
+  const groups: TimelineGroup[] = lines.map((line) => ({
+    id: line.id,
+    name: line.name,
+    unknownLine: false,
+    dated: [],
+    undated: []
+  }))
+
+  const byId = new Map(groups.map((group) => [group.id, group]))
+  let assignedCount = 0
+  let brokenCount = 0
+
+  for (const article of articles.values()) {
+    if (article.error !== null) {
+      brokenCount++
+      continue
+    }
+
+    const rawLineId = article.data.timeline
+    if (typeof rawLineId !== 'string' || !rawLineId.trim()) continue
+
+    const lineId = rawLineId.trim()
+    assignedCount++
+
+    let group = byId.get(lineId)
+
+    if (!group) {
+      group = {
+        id: lineId,
+        name: 'Неизвестная линия',
+        unknownLine: true,
+        dated: [],
+        undated: []
+      }
+      byId.set(lineId, group)
+      groups.push(group)
+    }
+
+    const title =
+      typeof article.data.title === 'string' && article.data.title.trim()
+        ? article.data.title.trim()
+        : fileTitle(article.path)
+
+    const date = readEntryDate(article.data)
+    const entry: TimelineEntry = {
+      path: article.path,
+      title,
+      start: date.start,
+      end: date.end,
+      dateLabel: date.label,
+      warning: date.warning
+    }
+
+    if (entry.start === null || entry.end === null) {
+      group.undated.push(entry)
+    } else {
+      group.dated.push(entry)
+    }
+  }
+
+  for (const group of groups) {
+    group.dated.sort(
+      (a, b) => (a.start ?? 0) - (b.start ?? 0) || a.title.localeCompare(b.title, 'ru')
+    )
+    group.undated.sort((a, b) => a.title.localeCompare(b.title, 'ru'))
+  }
+
+  return { groups, assignedCount, brokenCount }
+}
+
+function getChartRange(groups: TimelineGroup[]): ChartRange {
+  const entries = groups.flatMap((group) => group.dated)
+
+  if (entries.length === 0) {
+    return { min: -1, max: 1, span: 2 }
+  }
+
+  let minYear = Number.POSITIVE_INFINITY
+  let maxYear = Number.NEGATIVE_INFINITY
+
+  for (const entry of entries) {
+    minYear = Math.min(minYear, entry.start ?? 0)
+    maxYear = Math.max(maxYear, entry.end ?? 0)
+  }
+
+  const rawSpan = Math.max(1, maxYear - minYear)
+  const padding = Math.max(1, Math.ceil(rawSpan * 0.04))
+  const min = minYear - padding
+  const max = maxYear + padding
+
+  return { min, max, span: max - min }
+}
+
+/**
+ * Разводит пересекающиеся интервалы по отдельным дорожкам.
+ * Точечные события резервируют небольшой участок шкалы, чтобы подписи-события
+ * не накладывались друг на друга при близких датах.
+ */
+function pushLaneSlot(heap: LaneSlot[], slot: LaneSlot): void {
+  let index = heap.length
+  heap.push(slot)
+
+  while (index > 0) {
+    const parent = Math.floor((index - 1) / 2)
+    if (heap[parent].end <= slot.end) break
+    heap[index] = heap[parent]
+    index = parent
+  }
+
+  heap[index] = slot
+}
+
+function popLaneSlot(heap: LaneSlot[]): LaneSlot | undefined {
+  const first = heap[0]
+  const last = heap.pop()
+  if (!first || !last || heap.length === 0) return first
+
+  let index = 0
+
+  while (true) {
+    const left = index * 2 + 1
+    const right = left + 1
+    if (left >= heap.length) break
+
+    const child = right < heap.length && heap[right].end < heap[left].end ? right : left
+
+    if (heap[child].end >= last.end) break
+
+    heap[index] = heap[child]
+    index = child
+  }
+
+  heap[index] = last
+  return first
+}
+
+/**
+ * Раскладывает интервалы по дорожкам за O(n log k), где k — число дорожек.
+ * Подписи точечных событий резервируют фактическую ширину чипа, а не только сам год.
+ */
+function layoutLanes(entries: TimelineEntry[], range: ChartRange): PositionedEntry[] {
+  const availableLanes: LaneSlot[] = []
+  const pointReservation = range.span * POINT_LANE_RESERVATION
+  let nextLane = 0
+
+  return entries.map((entry) => {
+    const start = entry.start ?? 0
+    const end = entry.end ?? start
+    let visualStart = start
+    let visualEnd = Math.min(range.max, end)
+
+    if (start === end) {
+      const position = ((start - range.min) / range.span) * 100
+
+      // Подпись у краёв шкалы выравнивается внутрь; в центре занимает место по обе стороны.
+      if (position < POINT_EDGE_ALIGNMENT) {
+        visualEnd = Math.min(range.max, start + pointReservation)
+      } else if (position > 100 - POINT_EDGE_ALIGNMENT) {
+        visualStart = Math.max(range.min, start - pointReservation)
+        visualEnd = start
+      } else {
+        visualStart = Math.max(range.min, start - pointReservation / 2)
+        visualEnd = Math.min(range.max, start + pointReservation / 2)
+      }
+    }
+
+    const available = availableLanes[0]
+    const slot = available && available.end < visualStart ? popLaneSlot(availableLanes) : undefined
+    const lane = slot?.lane ?? nextLane++
+
+    pushLaneSlot(availableLanes, { end: visualEnd, lane })
+
+    return { entry, lane }
+  })
+}
+
+function showPreview(path: string, worldPath: string, element: HTMLElement): void {
+  const rect = element.getBoundingClientRect()
+
+  window.dispatchEvent(
+    new CustomEvent('worldfolio:preview-wikilink', {
+      detail: {
+        target: relativePath(path, worldPath),
+        rect: {
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right
+        }
+      }
+    })
+  )
+}
+
+function closePreview(): void {
+  window.dispatchEvent(new CustomEvent('worldfolio:close-wikipreview'))
+}
+
+function PreviewHandlers({
+  entry,
+  worldPath,
+  children,
+  className,
+  style,
+  onClick,
+  ariaLabel
+}: {
+  entry: TimelineEntry
+  worldPath: string
+  children: ReactNode
+  className: string
+  style?: CSSProperties
+  onClick: () => void
+  ariaLabel: string
+}) {
+  return (
+    <button
+      type="button"
+      className={className}
+      style={style}
+      title={`${entry.title} · ${entry.dateLabel}`}
+      aria-label={ariaLabel}
+      onMouseEnter={(event) => showPreview(entry.path, worldPath, event.currentTarget)}
+      onMouseLeave={closePreview}
+      onFocus={(event) => showPreview(entry.path, worldPath, event.currentTarget)}
+      onBlur={closePreview}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  )
+}
+
+function TimelineInterval({
+  entry,
+  worldPath,
+  onOpen
+}: {
+  entry: TimelineEntry
+  worldPath: string
+  onOpen: () => void
+}) {
+  return (
+    <PreviewHandlers
+      entry={entry}
+      worldPath={worldPath}
+      onClick={onOpen}
+      ariaLabel={`${entry.title}, ${entry.dateLabel}`}
+      className="flex h-full w-full min-w-0 items-center gap-2 overflow-hidden rounded-md border border-primary/25 bg-primary/10 px-3 text-left text-xs font-medium text-foreground shadow-sm transition-colors hover:border-primary/60 hover:bg-primary/15 focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="size-1.5 shrink-0 rounded-full bg-primary/70" />
+      <span className="min-w-0 flex-1 truncate">{entry.title}</span>
+      <span className="hidden shrink-0 pl-2 text-[10px] font-normal tabular-nums text-muted-foreground xl:block">
+        {entry.dateLabel}
+      </span>
+    </PreviewHandlers>
+  )
+}
+
+function TimelinePoint({
+  entry,
+  worldPath,
+  left,
+  top,
+  onOpen
+}: {
+  entry: TimelineEntry
+  worldPath: string
+  left: number
+  top: number
+  onOpen: () => void
+}) {
+  const translateX = left < 14 ? '0%' : left > 86 ? '-100%' : '-50%'
+
+  return (
+    <PreviewHandlers
+      entry={entry}
+      worldPath={worldPath}
+      onClick={onOpen}
+      ariaLabel={`${entry.title}, событие за ${entry.dateLabel}`}
+      className="absolute z-20 flex max-w-[210px] -translate-y-1/2 items-center gap-2 rounded-full border bg-card/95 py-1 pr-3 pl-1.5 text-left text-xs font-medium text-foreground shadow-sm backdrop-blur transition-colors hover:border-primary/60 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      style={{
+        left: `${left}%`,
+        top: `${top}px`,
+        transform: `translate(${translateX}, -50%)`
+      }}
+    >
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+        <span className="size-1.5 rounded-full bg-current" />
+      </span>
+      <span className="truncate">{entry.title}</span>
+    </PreviewHandlers>
+  )
+}
+
+function StatTile({ label, value, detail }: { label: string; value: number; detail: string }) {
+  return (
+    <div className="rounded-lg border bg-card px-4 py-3 shadow-sm">
+      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        {label}
+      </p>
+      <div className="mt-1 flex items-baseline gap-2">
+        <span className="text-2xl font-semibold tabular-nums tracking-tight">{value}</span>
+        <span className="truncate text-xs text-muted-foreground">{detail}</span>
+      </div>
+    </div>
+  )
+}
+
+export default function TimelineScreen({ worldPath }: { worldPath: string }) {
+  const articles = useIndexStore((state) => state.articles)
+  const indexStatus = useIndexStore((state) => state.status)
+  const indexError = useIndexStore((state) => state.error)
+
+  const lines = useTimelineStore((state) => state.lines)
+  const linesLoaded = useTimelineStore((state) => state.loaded)
+  const lineError = useTimelineStore((state) => state.loadError)
+  const lineProblems = useTimelineStore((state) => state.problems)
+
+  const selectFile = useWorldStore((state) => state.selectFile)
+  const viewport = useTimelineViewportStore((state) =>
+    state.worldPath === worldPath ? state.viewport : DEFAULT_TIMELINE_VIEWPORT
+  )
+  const saveViewport = useTimelineViewportStore((state) => state.save)
+  const resetSavedViewport = useTimelineViewportStore((state) => state.reset)
+
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const scrollTopRef = useRef(viewport.scrollTop)
+  const dragRef = useRef<{ pointerId: number; startX: number; startCenter: number } | null>(null)
+
+  useEffect(() => {
+    const current = useTimelineViewportStore.getState()
+
+    if (current.worldPath !== worldPath) {
+      resetSavedViewport(worldPath)
+    }
+
+    const restored = useTimelineViewportStore.getState()
+    scrollTopRef.current = restored.viewport.scrollTop
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = restored.viewport.scrollTop
+    }
+
+    return () => {
+      const latest = useTimelineViewportStore.getState()
+      const currentViewport =
+        latest.worldPath === worldPath ? latest.viewport : DEFAULT_TIMELINE_VIEWPORT
+
+      latest.save(worldPath, {
+        ...currentViewport,
+        scrollTop: scrollTopRef.current
+      })
+    }
+  }, [worldPath, resetSavedViewport])
+
+  const zoom = viewport.zoom
+  const requestedCenter = viewport.center
+  const model = useMemo(() => buildTimelineGroups(articles, lines), [articles, lines])
+  const range = useMemo(() => getChartRange(model.groups), [model.groups])
+
+  const visibleSpan = range.span / zoom
+  const minCenter = range.min + visibleSpan / 2
+  const maxCenter = range.max - visibleSpan / 2
+  const defaultCenter = (range.min + range.max) / 2
+  const center = Math.max(minCenter, Math.min(maxCenter, requestedCenter ?? defaultCenter))
+  const viewRange: ChartRange = {
+    min: center - visibleSpan / 2,
+    max: center + visibleSpan / 2,
+    span: visibleSpan
+  }
+
+  const ticks = useMemo(() => {
+    const values = Array.from({ length: 6 }, (_, index) =>
+      Math.round(viewRange.min + (viewRange.span * index) / 5)
+    )
+    if (viewRange.min <= 0 && viewRange.max >= 0) values.push(0)
+    return [...new Set(values)].sort((a, b) => a - b)
+  }, [viewRange.min, viewRange.max, viewRange.span])
+
+  const pan = (direction: -1 | 1): void => {
+    const nextCenter = center + direction * visibleSpan * 0.45
+    saveViewport(worldPath, {
+      ...viewport,
+      center: Math.max(minCenter, Math.min(maxCenter, nextCenter))
+    })
+  }
+
+  const changeZoom = (direction: -1 | 1): void => {
+    const nextZoom = direction > 0 ? Math.min(8, zoom * 1.5) : Math.max(1, zoom / 1.5)
+    const nextSpan = range.span / nextZoom
+    const nextMinCenter = range.min + nextSpan / 2
+    const nextMaxCenter = range.max - nextSpan / 2
+    saveViewport(worldPath, {
+      ...viewport,
+      center: Math.max(nextMinCenter, Math.min(nextMaxCenter, center)),
+      zoom: nextZoom
+    })
+  }
+
+  const resetViewport = (): void => {
+    saveViewport(worldPath, { ...viewport, zoom: 1, center: null })
+  }
+
+  const startDragPan = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    // Кнопки и события остаются кликабельными; перетаскивание начинается только с пустого поля.
+    if (event.button !== 0 || event.target !== event.currentTarget) return
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startCenter: center
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  }
+
+  const moveDragPan = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+
+    const width = event.currentTarget.clientWidth
+    if (width <= 0) return
+
+    const deltaYears = ((drag.startX - event.clientX) / width) * visibleSpan
+    const nextCenter = Math.max(minCenter, Math.min(maxCenter, drag.startCenter + deltaYears))
+
+    saveViewport(worldPath, { ...viewport, center: nextCenter })
+    event.preventDefault()
+  }
+
+  const stopDragPan = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null
+  }
+
+  const datedCount = model.groups.reduce((total, group) => total + group.dated.length, 0)
+  const undatedCount = model.groups.reduce((total, group) => total + group.undated.length, 0)
+  const hasEntries = model.groups.some(
+    (group) => group.dated.length > 0 || group.undated.length > 0
+  )
+  const trackMinWidth = 220 + BASE_TRACK_WIDTH
+  const zeroVisible = viewRange.min <= 0 && viewRange.max >= 0
+  const canPanEarlier = viewRange.min > range.min + 0.000001
+  const canPanLater = viewRange.max < range.max - 0.000001
+
+  return (
+    <div
+      ref={scrollContainerRef}
+      className="min-w-0 flex-1 overflow-y-auto bg-muted/10"
+      onScroll={(event) => {
+        scrollTopRef.current = event.currentTarget.scrollTop
+      }}
+    >
+      <div className="mx-auto w-full max-w-[1600px] space-y-5 p-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="mb-1 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+              World data / chronology
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">Хронология</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              История мира, собранная из датированных статей
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <TimelineLineManager worldPath={worldPath} />
+            <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 shadow-sm">
+              <span className="flex size-7 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
+                T₀
+              </span>
+              <div>
+                <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                  Точка отсчёта
+                </p>
+                <p className="text-xs font-semibold">Год 0</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatTile label="Линии истории" value={lines.length} detail="в мире" />
+          <StatTile label="На шкале" value={datedCount} detail="статей с датами" />
+          <StatTile label="Нужна дата" value={undatedCount} detail="статей без даты" />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2 shadow-sm">
+          <div className="min-w-0">
+            <p className="text-xs font-medium">Масштаб и перемещение</p>
+            <p className="text-[11px] tabular-nums text-muted-foreground">
+              Видимый диапазон: {formatYear(Math.ceil(viewRange.min))} —{' '}
+              {formatYear(Math.floor(viewRange.max))}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="К более ранним годам"
+              aria-label="К более ранним годам"
+              disabled={!canPanEarlier}
+              onClick={() => pan(-1)}
+            >
+              <ChevronLeft />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="Уменьшить масштаб"
+              aria-label="Уменьшить масштаб"
+              disabled={zoom <= 1}
+              onClick={() => changeZoom(-1)}
+            >
+              <Minus />
+            </Button>
+            <span className="min-w-12 text-center text-xs font-semibold tabular-nums">
+              {zoom.toFixed(1)}×
+            </span>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="Увеличить масштаб"
+              aria-label="Увеличить масштаб"
+              disabled={zoom >= 8}
+              onClick={() => changeZoom(1)}
+            >
+              <Plus />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="К более поздним годам"
+              aria-label="К более поздним годам"
+              disabled={!canPanLater}
+              onClick={() => pan(1)}
+            >
+              <ChevronRight />
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={resetViewport}>
+              <RotateCcw />
+              Сброс
+            </Button>
+          </div>
+        </div>
+
+        {lineError && <p className="text-sm text-destructive">{lineError}</p>}
+        {indexError && <p className="text-sm text-destructive">{indexError}</p>}
+
+        {lineProblems.length > 0 && (
+          <ul className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
+            {lineProblems.map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+          </ul>
+        )}
+
+        {model.brokenCount > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Статей с ошибками чтения, не включённых в хронологию: {model.brokenCount}
+          </p>
+        )}
+
+        {indexStatus === 'loading' && (
+          <p className="text-sm text-muted-foreground">Загрузка статей мира…</p>
+        )}
+
+        {indexStatus === 'error' && (
+          <p className="text-sm text-destructive">Не удалось загрузить индекс статей мира.</p>
+        )}
+
+        {linesLoaded && indexStatus === 'ready' && model.groups.length === 0 && (
+          <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed bg-card py-16 text-center">
+            <Clock3 className="size-9 text-muted-foreground" />
+            <p className="text-sm font-medium">Пока нет линий истории</p>
+            <p className="max-w-md text-sm text-muted-foreground">
+              Создай линию через «Управлять линиями», затем назначь её статьям и заполни даты в
+              блоке «Хронология» инфобокса.
+            </p>
+          </div>
+        )}
+
+        {linesLoaded && indexStatus === 'ready' && model.groups.length > 0 && !hasEntries && (
+          <p className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
+            Линии истории созданы, но пока не содержат статей. Назначь линию и дату в инфобоксе
+            статьи — пустые линии уже отображаются ниже.
+          </p>
+        )}
+
+        {model.groups.length > 0 && (
+          <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <Clock3 className="size-4 text-muted-foreground" />
+                <span className="text-xs font-semibold">Временная шкала</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {model.groups.length} {model.groups.length === 1 ? 'линия' : 'линий'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-4 text-[10px] text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-5 rounded-sm border border-primary/30 bg-primary/20" />
+                  Интервал
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full border-2 border-primary bg-card" />
+                  Событие
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 border-l-2 border-primary" />
+                  T₀
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <div style={{ minWidth: `${trackMinWidth}px` }}>
+                <div
+                  className="sticky top-0 z-10 grid border-b bg-muted/50 backdrop-blur"
+                  style={{ gridTemplateColumns: GRID_COLUMNS }}
+                >
+                  <div className="flex items-center border-r px-4 py-3">
+                    <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      Линии истории
+                    </span>
+                  </div>
+
+                  <div className="relative h-14">
+                    {ticks.map((tick, index) => {
+                      const left = ((tick - viewRange.min) / viewRange.span) * 100
+                      const transform =
+                        index === 0
+                          ? 'translateX(0)'
+                          : index === ticks.length - 1
+                            ? 'translateX(-100%)'
+                            : 'translateX(-50%)'
+
+                      return (
+                        <div
+                          key={`${tick}-${index}`}
+                          className="absolute inset-y-0 flex items-center"
+                          style={{ left: `${left}%`, transform }}
+                        >
+                          <span
+                            className={
+                              tick === 0
+                                ? 'rounded-md bg-primary px-2 py-1 text-[10px] font-semibold tabular-nums text-primary-foreground shadow-sm'
+                                : 'text-[11px] font-medium tabular-nums text-muted-foreground'
+                            }
+                          >
+                            {formatYear(tick)}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {model.groups.map((group) => {
+                  const visibleEntries = group.dated.filter(
+                    (entry) =>
+                      (entry.end ?? entry.start ?? 0) >= viewRange.min &&
+                      (entry.start ?? 0) <= viewRange.max
+                  )
+                  const positioned = layoutLanes(visibleEntries, viewRange)
+                  const laneCount = positioned.reduce(
+                    (count, item) => Math.max(count, item.lane + 1),
+                    1
+                  )
+                  const chartHeight = Math.max(112, laneCount * LANE_HEIGHT + 22)
+
+                  return (
+                    <section
+                      key={group.id}
+                      className="grid border-b last:border-b-0"
+                      style={{ gridTemplateColumns: GRID_COLUMNS }}
+                    >
+                      <div className="flex min-w-0 flex-col justify-center gap-1 border-r bg-muted/20 px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="size-2 shrink-0 rounded-full bg-primary/70 ring-4 ring-primary/10" />
+                          <p className="min-w-0 break-words text-sm font-semibold">{group.name}</p>
+                        </div>
+
+                        {group.unknownLine && (
+                          <p className="break-all pl-4 text-[10px] text-destructive">
+                            ID: {group.id}
+                          </p>
+                        )}
+
+                        <p className="pl-4 text-[11px] tabular-nums text-muted-foreground">
+                          {group.dated.length} с датами
+                          {group.undated.length > 0 ? ` · ${group.undated.length} без даты` : ''}
+                        </p>
+                      </div>
+
+                      <div
+                        className="relative min-w-0 cursor-grab active:cursor-grabbing bg-background"
+                        style={{ minHeight: chartHeight, touchAction: 'pan-y' }}
+                        onPointerDown={startDragPan}
+                        onPointerMove={moveDragPan}
+                        onPointerUp={stopDragPan}
+                        onPointerCancel={stopDragPan}
+                      >
+                        {ticks.map((tick, index) => {
+                          const left = ((tick - viewRange.min) / viewRange.span) * 100
+                          const isZero = tick === 0
+
+                          return (
+                            <div
+                              key={`${tick}-${index}`}
+                              className={
+                                isZero
+                                  ? 'pointer-events-none absolute inset-y-0 z-[1] border-l-2 border-primary/60 bg-primary/[0.035]'
+                                  : 'pointer-events-none absolute inset-y-0 z-0 border-l border-dashed border-border/70'
+                              }
+                              style={{ left: `${left}%` }}
+                            />
+                          )
+                        })}
+
+                        {positioned.map(({ entry, lane }) => {
+                          const start = entry.start ?? viewRange.min
+                          const end = entry.end ?? start
+                          const top = lane * LANE_HEIGHT + 26
+                          const isPoint = start === end
+
+                          if (isPoint) {
+                            const left = ((start - viewRange.min) / viewRange.span) * 100
+
+                            return (
+                              <TimelinePoint
+                                key={entry.path}
+                                entry={entry}
+                                worldPath={worldPath}
+                                left={left}
+                                top={top}
+                                onOpen={() => void selectFile(entry.path)}
+                              />
+                            )
+                          }
+
+                          const clippedStart = Math.max(start, viewRange.min)
+                          const clippedEnd = Math.min(end, viewRange.max)
+                          const left = ((clippedStart - viewRange.min) / viewRange.span) * 100
+                          const width = Math.max(
+                            0.55,
+                            ((clippedEnd - clippedStart) / viewRange.span) * 100
+                          )
+                          const boundedWidth = Math.min(width, 100 - left)
+
+                          return (
+                            <div
+                              key={entry.path}
+                              className="absolute z-10"
+                              style={{
+                                left: `${left}%`,
+                                width: `${boundedWidth}%`,
+                                top: `${lane * LANE_HEIGHT + 7}px`,
+                                height: '38px'
+                              }}
+                            >
+                              <TimelineInterval
+                                entry={entry}
+                                worldPath={worldPath}
+                                onOpen={() => void selectFile(entry.path)}
+                              />
+                            </div>
+                          )
+                        })}
+
+                        {visibleEntries.length === 0 && (
+                          <p className="absolute inset-0 z-[2] flex items-center px-4 text-xs text-muted-foreground">
+                            На этой линии нет событий в видимом диапазоне.
+                          </p>
+                        )}
+
+                        {zeroVisible && (
+                          <span
+                            className="pointer-events-none absolute bottom-1 z-[2] -translate-x-1/2 rounded bg-primary px-1.5 py-0.5 text-[9px] font-semibold text-primary-foreground"
+                            style={{ left: `${((0 - viewRange.min) / viewRange.span) * 100}%` }}
+                          >
+                            T₀
+                          </span>
+                        )}
+                      </div>
+
+                      {group.undated.length > 0 && (
+                        <div
+                          className="col-span-2 grid border-t bg-muted/10"
+                          style={{ gridTemplateColumns: GRID_COLUMNS }}
+                        >
+                          <div className="border-r px-4 py-3">
+                            <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                              Без даты
+                            </p>
+                          </div>
+
+                          <div className="flex min-w-0 flex-wrap items-center gap-2 px-4 py-3">
+                            {group.undated.map((entry) => (
+                              <div
+                                key={entry.path}
+                                className="flex min-w-0 items-center gap-1.5"
+                                title={entry.warning ?? undefined}
+                              >
+                                <AlertTriangle className="size-3 shrink-0 text-amber-600" />
+                                <PreviewHandlers
+                                  entry={entry}
+                                  worldPath={worldPath}
+                                  onClick={() => void selectFile(entry.path)}
+                                  ariaLabel={`${entry.title}, без корректной даты`}
+                                  className="max-w-[220px] truncate rounded-md border bg-card px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:border-primary/50 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  {entry.title}
+                                </PreviewHandlers>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </section>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <p className="text-[11px] text-muted-foreground">
+          Наведи на событие или интервал для предпросмотра; нажми, чтобы открыть статью.
+          Перетаскивай пустое место шкалы, чтобы перемещаться по годам.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+
+========== src/renderer/src/hooks/useWorldTimeline.ts ==========
+import { useEffect } from 'react'
+import { errorText } from '@/lib/errors'
+import { useTimelineStore } from '@/store/timelineStore'
+import { useWorldStore } from '@/store/worldStore'
+
+// Следим только за файлом линий хронологии, а не за всем .worldfolio.
+const TIMELINE_FILE_PATTERN = /[\\/]\.worldfolio[\\/]timeline\.json$/
+
+// Загружает линии открытого мира и перечитывает их при внешних изменениях файла.
+export function useWorldTimeline(): void {
+  const worldPath = useWorldStore((state) => state.worldPath)
+
+  useEffect(() => {
+    useTimelineStore.getState().reset()
+    if (!worldPath) return
+
+    let disposed = false
+    let requestId = 0
+
+    const load = async (): Promise<void> => {
+      const id = ++requestId
+
+      try {
+        const state = await window.worldApi.getTimeline(worldPath)
+        if (!disposed && id === requestId) {
+          useTimelineStore.getState().setState(state)
+        }
+      } catch (reason) {
+        if (!disposed && id === requestId) {
+          useTimelineStore
+            .getState()
+            .fail(errorText(reason, 'Не удалось загрузить линии хронологии'))
+        }
+      }
+    }
+
+    void load()
+
+    const unsubscribe = window.worldApi.onWorldChanged((batch) => {
+      if (batch.root !== worldPath) return
+      if (batch.changes.some((change) => TIMELINE_FILE_PATTERN.test(change.path))) {
+        void load()
+      }
+    })
+
+    return () => {
+      disposed = true
+      unsubscribe()
+    }
+  }, [worldPath])
+}
+
+
+========== src/renderer/src/lib/timelineDates.ts ==========
+export const TIMELINE_YEAR_KEYS = ['date_start', 'date_end', 'date_birth', 'date_death'] as const
+
+export const TIMELINE_DATE_KEYS = [...TIMELINE_YEAR_KEYS, 'date_period'] as const
+
+export const TIMELINE_DATE_MODES = [
+  {
+    id: 'interval',
+    label: 'Интервал',
+    keys: ['date_start', 'date_end'],
+    fields: [
+      { key: 'date_start', label: 'Начало', input: 'year' },
+      { key: 'date_end', label: 'Окончание', input: 'year' }
+    ]
+  },
+  {
+    id: 'period',
+    label: 'Период',
+    keys: ['date_period'],
+    fields: [{ key: 'date_period', label: 'Период', input: 'period' }]
+  },
+  {
+    id: 'life',
+    label: 'Жизненный период',
+    keys: ['date_birth', 'date_death'],
+    fields: [
+      { key: 'date_birth', label: 'Рождение', input: 'year' },
+      { key: 'date_death', label: 'Смерть', input: 'year' }
+    ]
+  }
+] as const
+
+export function hasTimelineDateValue(value: unknown): boolean {
+  if (value === undefined || value === null) return false
+  return String(value).trim() !== ''
+}
+
+export function parseTimelineYear(value: unknown): number | null {
+  const raw =
+    typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : ''
+
+  if (!/^-?\d+$/.test(raw)) return null
+
+  const year = Number(raw)
+  return Number.isSafeInteger(year) ? year : null
+}
+
+export function parseTimelinePeriod(
+  value: unknown
+): { start: number; end: number; text: string } | null {
+  if (typeof value !== 'string') return null
+
+  const match = value.trim().match(/^(-?\d+)\s*-\s*(-?\d+)$/)
+  if (!match) return null
+
+  const start = Number(match[1])
+  const end = Number(match[2])
+
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end) {
+    return null
+  }
+
+  return {
+    start,
+    end,
+    text: `${match[1]} - ${match[2]}`
+  }
+}
+
+export function inspectTimelineDates(values: Record<string, unknown>) {
+  const errors: Record<string, string> = {}
+
+  for (const key of TIMELINE_YEAR_KEYS) {
+    if (hasTimelineDateValue(values[key]) && parseTimelineYear(values[key]) === null) {
+      errors[key] = 'Введите целый год. Допускаются отрицательные значения и ноль.'
+    }
+  }
+
+  if (
+    hasTimelineDateValue(values.date_period) &&
+    parseTimelinePeriod(values.date_period) === null
+  ) {
+    errors.date_period =
+      'Введите период в формате «год - год». Более ранний год должен стоять первым.'
+  }
+
+  const start = parseTimelineYear(values.date_start)
+  const end = parseTimelineYear(values.date_end)
+
+  if (start !== null && end !== null && start > end) {
+    errors.date_end = 'Окончание не может быть раньше начала.'
+  }
+
+  const birth = parseTimelineYear(values.date_birth)
+  const death = parseTimelineYear(values.date_death)
+
+  if (birth !== null && death !== null && birth > death) {
+    errors.date_death = 'Год смерти не может быть раньше года рождения.'
+  }
+
+  const activeModes = TIMELINE_DATE_MODES.filter((mode) =>
+    mode.keys.some((key) => hasTimelineDateValue(values[key]))
+  )
+
+  return { errors, activeModes }
+}
+
+
+========== src/renderer/src/store/timelineStore.ts ==========
+import { create } from 'zustand'
+import type { TimelineLine, WorldTimelineState } from '@shared/worldTimeline'
+
+type TimelineStoreState = {
+  lines: TimelineLine[]
+  problems: string[]
+  loadError: string | null
+  loaded: boolean
+  setState: (state: WorldTimelineState) => void
+  fail: (message: string) => void
+  reset: () => void
+}
+
+export const useTimelineStore = create<TimelineStoreState>((set) => ({
+  lines: [],
+  problems: [],
+  loadError: null,
+  loaded: false,
+
+  setState: (state) =>
+    set({
+      lines: state.lines,
+      problems: state.problems,
+      loadError: null,
+      loaded: true
+    }),
+
+  fail: (message) =>
+    set({
+      lines: [],
+      problems: [],
+      loadError: message,
+      loaded: true
+    }),
+
+  reset: () =>
+    set({
+      lines: [],
+      problems: [],
+      loadError: null,
+      loaded: false
+    })
+}))
+
+
+========== src/renderer/src/store/timelineViewportStore.ts ==========
+import { create } from 'zustand'
+
+export type TimelineViewport = {
+  zoom: number
+  center: number | null
+  scrollTop: number
+}
+
+export const DEFAULT_TIMELINE_VIEWPORT: TimelineViewport = {
+  zoom: 1,
+  center: null,
+  scrollTop: 0
+}
+
+type TimelineViewportState = {
+  worldPath: string | null
+  viewport: TimelineViewport
+  save: (worldPath: string, viewport: TimelineViewport) => void
+  reset: (worldPath: string) => void
+}
+
+export const useTimelineViewportStore = create<TimelineViewportState>((set) => ({
+  worldPath: null,
+  viewport: DEFAULT_TIMELINE_VIEWPORT,
+  save: (worldPath, viewport) => set({ worldPath, viewport }),
+  reset: (worldPath) => set({ worldPath, viewport: DEFAULT_TIMELINE_VIEWPORT })
+}))
